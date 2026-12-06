@@ -7,9 +7,10 @@ from pathlib import Path
 import pytest
 
 from execution_testing import TestAddress
+from execution_testing.base_types import Address
 from execution_testing.fixtures import TransactionFixture
-from execution_testing.forks import Amsterdam, Fork, Shanghai
-from execution_testing.test_types import Transaction
+from execution_testing.forks import Amsterdam, Bogota, Fork, Shanghai
+from execution_testing.test_types import EOA, Frame, Transaction
 
 from ..transaction import TransactionTest
 from .helpers import remove_info_metadata
@@ -93,3 +94,50 @@ def test_amsterdam_transaction_fixture_intrinsic_gas(
     assert isinstance(fixture, TransactionFixture)
     result = next(iter(fixture.result.values()))
     assert result.intrinsic_gas == expected_intrinsic_gas
+
+
+@pytest.mark.parametrize("nonce_keys", [[1], [1, 2, 3]])
+def test_bogota_transaction_fixture_intrinsic_gas_counts_nonce_keys(
+    nonce_keys: list[int],
+) -> None:
+    """
+    Price the nonce keys of a keyed frame transaction (EIP-8250) in the
+    intrinsic gas of its transaction test, with the encoding of its nonce
+    fields.
+    """
+    tx = Transaction(
+        sender=EOA(Address(0x1234)),
+        frames=[Frame.verify()],
+        nonce_keys=nonce_keys,
+        nonce=0,
+    )
+    fixture = (
+        TransactionTest(tx=tx, fork=Bogota)
+        .generate(
+            t8n=None,  # type: ignore
+            fixture_format=TransactionFixture,
+        )
+        .fixture
+    )
+    assert isinstance(fixture, TransactionFixture)
+    result = next(iter(fixture.result.values()))
+    signed = tx.with_signature_and_sender()
+    assert signed.frames is not None and signed.signatures is not None
+    calculator = Bogota.frame_transaction_intrinsic_cost_calculator()
+    keyless = calculator(
+        frames=signed.frames,
+        signatures=signed.signatures,
+        sender=signed.sender,
+        return_cost_deducted_prior_execution=True,
+    )
+    keyed = calculator(
+        frames=signed.frames,
+        signatures=signed.signatures,
+        sender=signed.sender,
+        nonce_keys=nonce_keys,
+        nonce_seq=0,
+        return_cost_deducted_prior_execution=True,
+    )
+    access = Bogota.gas_costs().KEYED_NONCE_ACCESS
+    assert keyed >= keyless + len(nonce_keys) * access
+    assert result.intrinsic_gas == keyed

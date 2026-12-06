@@ -59,7 +59,8 @@ class TransactionTest(BaseTest):
         if self.tx.frames is not None:
             # EIP-8141: a frame transaction is priced from its frames
             # and its signature entries, whose raw bytes are part of
-            # the price, so price it signed.
+            # the price, so price it signed. EIP-8250 adds its nonce
+            # keys and the encoding of its nonce fields.
             signed = self.tx.with_signature_and_sender()
             assert signed.frames is not None
             assert signed.signatures is not None
@@ -70,6 +71,8 @@ class TransactionTest(BaseTest):
                 frames=signed.frames,
                 signatures=signed.signatures,
                 sender=signed.sender,
+                nonce_keys=signed.nonce_keys or (),
+                nonce_seq=int(signed.nonce),
                 return_cost_deducted_prior_execution=True,
             )
         intrinsic_gas_cost_calculator = (
