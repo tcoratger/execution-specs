@@ -30,6 +30,7 @@ from execution_testing import (
     SystemCallPhase,
     Transaction,
     TransactionReceipt,
+    compute_create2_address,
     compute_create_address,
 )
 
@@ -1216,6 +1217,72 @@ def test_adoption_across_system_calls(
                 balance=len(callers),
                 storage={RESULT_SLOT: 1, MARKER_SLOT: marker},
             ),
+        },
+    )
+
+
+@pytest.mark.pre_alloc_mutable
+@pytest.mark.parametrize(
+    "phase",
+    [
+        pytest.param(SystemCallPhase.BEFORE_TRANSACTIONS, id="pre_execution"),
+        pytest.param(SystemCallPhase.AFTER_TRANSACTIONS, id="post_execution"),
+    ],
+)
+def test_source_created_by_earlier_system_call(
+    blockchain_test: BlockchainTestFiller,
+    pre: Alloc,
+    fork: Fork,
+    phase: SystemCallPhase,
+) -> None:
+    """
+    Verify a source created by an earlier system call at the same block
+    access index is invalid in the later calls at that index.
+    """
+    initcode = Initcode(deploy_code=SSTORE_MARKER_A)
+    blob = pre.deploy_contract(initcode)
+    # Only the first call that reaches the factory creates the source.
+    factory = pre.deploy_contract(
+        Conditional(
+            condition=Op.ISZERO(Op.SLOAD(0)),
+            if_true=Op.SSTORE(0, 1)
+            + Op.EXTCODECOPY(blob, 0, 0, len(initcode))
+            + Op.POP(Op.CREATE2(0, 0, len(initcode), 0)),
+        )
+        + Op.STOP
+    )
+    source = compute_create2_address(factory, 0, initcode)
+    shell = pre.deploy_contract(
+        ADOPT_FROM_CALLDATA, storage={RESULT_SLOT: SENTINEL}
+    )
+    callers = [
+        address
+        for address, call_phase in fork.system_contract_call_phases().items()
+        if call_phase == phase
+    ]
+    assert len(callers) >= 2, f"fewer than two system calls in {phase}"
+    for caller in callers:
+        pre.update_account(
+            caller,
+            code=Op.POP(Op.CALL(address=factory))
+            + Op.POP(call_with(shell, source))
+            + Op.STOP,
+        )
+    blockchain_test(
+        pre=pre,
+        blocks=[
+            Block(
+                txs=[],
+                expected_block_access_list=BlockAccessListExpectation(
+                    account_expectations={
+                        shell: BalAccountExpectation(code_changes=[]),
+                    }
+                ),
+            )
+        ],
+        post={
+            shell: Account(code=ADOPT_FROM_CALLDATA, storage={RESULT_SLOT: 0}),
+            source: Account(code=SSTORE_MARKER_A),
         },
     )
 

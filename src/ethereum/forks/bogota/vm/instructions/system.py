@@ -895,6 +895,7 @@ def setcodefrom(evm: Evm) -> None:
         and source_account.code_hash != EMPTY_CODE_HASH
         and get_code(tx_state, source_account.code_hash)[0] != 0xEF
         and source not in tx_state.created_accounts
+        and source not in tx_state.created_by_earlier_system_calls
     ):
         success = U256(1)
         charge_gas(evm, GasCosts.WARM_ACCESS)

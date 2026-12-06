@@ -748,7 +748,16 @@ def process_unchecked_system_transaction(
         The settled output of the system transaction.
 
     """
-    system_tx_state = TransactionState(parent=block_env.state)
+    # EIP-8298: an account created by a system call counts as created in
+    # the current transaction in every system call at the same index.
+    index = block_env.block_access_list_builder.block_access_index
+    created_at_index = block_env.state.system_call_created_accounts.setdefault(
+        index, set()
+    )
+    system_tx_state = TransactionState(
+        parent=block_env.state,
+        created_by_earlier_system_calls=set(created_at_index),
+    )
 
     tx_env = vm.TransactionEnvironment(
         origin=SYSTEM_ADDRESS,
@@ -778,6 +787,7 @@ def process_unchecked_system_transaction(
     )
 
     system_tx_output = process_top_level(block_env, tx_env)
+    created_at_index.update(system_tx_state.created_accounts)
 
     incorporate_tx_into_block(
         system_tx_state, block_env.block_access_list_builder

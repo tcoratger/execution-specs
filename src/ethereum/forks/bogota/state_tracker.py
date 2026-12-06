@@ -35,6 +35,8 @@ from ethereum.state import (
     PreState,
 )
 
+from .fork_types import BlockAccessIndex
+
 if TYPE_CHECKING:
     from .block_access_lists import BlockAccessListBuilder
 
@@ -55,6 +57,9 @@ class BlockState:
     to ``pre_state``. Contract creation over a storage-only account
     and deletion of an empty account that still holds storage both
     wipe storage.
+
+    ``system_call_created_accounts`` records, per block access index, the
+    accounts created by the system calls at that index.
     """
 
     pre_state: PreState
@@ -68,6 +73,9 @@ class BlockState:
     )
     code_writes: Dict[Hash32, Bytes] = field(default_factory=dict)
     storage_clears: Set[Address] = field(default_factory=set)
+    system_call_created_accounts: Dict[BlockAccessIndex, Set[Address]] = field(
+        default_factory=dict
+    )
 
 
 @final
@@ -85,6 +93,10 @@ class TransactionState:
     ``accounts_with_adopted_code`` holds the accounts whose code hash was
     last set by ``SETCODEFROM``, which the Block Access List records as a
     hash rather than as bytecode.
+
+    ``created_by_earlier_system_calls`` holds the accounts created by the
+    earlier system calls at the same block access index, which
+    ``SETCODEFROM`` treats as created in the current transaction.
     """
 
     parent: BlockState
@@ -98,6 +110,7 @@ class TransactionState:
     )
     code_writes: Dict[Hash32, Bytes] = field(default_factory=dict)
     created_accounts: Set[Address] = field(default_factory=set)
+    created_by_earlier_system_calls: Set[Address] = field(default_factory=set)
     accounts_with_adopted_code: Set[Address] = field(default_factory=set)
     # Deferred EIP-8298 SETCODEFROM hashes pending top-level/create commit.
     pending_code_hashes: Dict[Address, Hash32] = field(default_factory=dict)
