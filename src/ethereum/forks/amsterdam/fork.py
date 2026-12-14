@@ -72,7 +72,7 @@ from .transactions import (
     calculate_max_gas_fee,
     chain_id,
     check_nonce,
-    decode_transaction,
+    decode_body_transaction,
     encode_transaction,
     get_transaction_hash,
     has_access_list,
@@ -824,7 +824,7 @@ def apply_body(
         data=block_env.block_hashes[-1],  # The parent hash
     )
 
-    for i, tx in enumerate(map(decode_transaction, transactions)):
+    for i, tx in enumerate(map(decode_body_transaction, transactions)):
         process_transaction(block_env, block_output, tx, Uint(i))
 
     # EIP-7928: Post-execution operations use index N+1

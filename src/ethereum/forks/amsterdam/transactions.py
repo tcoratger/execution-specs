@@ -585,6 +585,25 @@ def decode_transaction(tx: LegacyTransaction | Bytes) -> Transaction:
         return tx
 
 
+def decode_body_transaction(tx: LegacyTransaction | Bytes) -> Transaction:
+    """
+    Decode a transaction as it appears in a block body.
+
+    [EIP-2718] gives a block body two shapes of transaction: a legacy
+    transaction is an RLP list, and a typed transaction is a byte string
+    that starts with its type. So reject a byte string that wraps a legacy
+    transaction, although [`decode_transaction`][dt] accepts those raw
+    bytes; otherwise one block would have two body encodings with the same
+    hash.
+
+    [EIP-2718]: https://eips.ethereum.org/EIPS/eip-2718
+    [dt]: ref:ethereum.forks.amsterdam.transactions.decode_transaction
+    """
+    if isinstance(tx, Bytes) and len(tx) > 0 and tx[0] >= 0xC0:
+        raise TransactionTypeError(tx[0])
+    return decode_transaction(tx)
+
+
 def validate_transaction(tx: Transaction, sender: Address) -> IntrinsicGasCost:
     """
     Verifies a transaction.

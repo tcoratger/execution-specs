@@ -1,4 +1,4 @@
-"""Test that decode_transaction handles legacy transactions as bytes."""
+"""Test how transactions decode from raw bytes and from block bodies."""
 
 import importlib
 
@@ -76,3 +76,31 @@ def test_decode_malformed_typed_transaction(fork: str, raw: bytes) -> None:
     )
     with pytest.raises(EthereumException):
         transactions.decode_transaction(Bytes(raw))
+
+
+@pytest.mark.parametrize("fork", ["amsterdam", "bogota"])
+def test_body_rejects_legacy_transaction_as_bytes(fork: str) -> None:
+    """
+    Accept a legacy transaction in a block body only as an RLP list.
+
+    The raw bytes of a legacy transaction decode with `decode_transaction`,
+    but a body that wraps them in a byte string gives a second encoding of
+    the same block, so the body decoder rejects it.
+    """
+    transactions = importlib.import_module(
+        f"ethereum.forks.{fork}.transactions"
+    )
+    tx = transactions.LegacyTransaction(
+        nonce=U256(0),
+        gas_price=Uint(1),
+        gas=Uint(21000),
+        to=Address(b"\x00" * 20),
+        value=U256(0),
+        data=Bytes(b""),
+        v=U256(27),
+        r=U256(1),
+        s=U256(2),
+    )
+    assert transactions.decode_body_transaction(tx) is tx
+    with pytest.raises(transactions.TransactionTypeError):
+        transactions.decode_body_transaction(rlp.encode(tx))
