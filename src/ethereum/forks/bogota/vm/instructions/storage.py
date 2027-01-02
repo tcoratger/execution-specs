@@ -162,9 +162,8 @@ def sstore(evm: Evm) -> None:
                     frame_context, owner, StateGasCosts.STORAGE_SET
                 )
 
-    # Charge execution gas before state gas so that an execution-gas
-    # OOG does not consume state gas that would inflate the parent's
-    # reservoir on frame failure.
+    # Either order halts under the same condition, and a halt rolls
+    # the state charge back, so the order does not change the outcome.
     charge_gas(evm, gas_cost)
     charge_state_gas(evm, state_gas)
     # Record the executing frame as the outstanding charge's owner: a

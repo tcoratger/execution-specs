@@ -113,7 +113,7 @@ class TransactionOutput:
     """State gas remaining in the reservoir after execution."""
 
     state_gas_used: int
-    """Net state gas consumed; negative when refunds exceed charges."""
+    """Net state gas consumed; never negative."""
 
 
 def charge_value_transfer_to_non_alive_account(

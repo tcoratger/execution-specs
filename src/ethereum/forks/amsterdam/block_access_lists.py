@@ -42,7 +42,9 @@ class StorageChange:
 
     block_access_index: BlockAccessIndex
     """
-    Position within the set of all changes in a [`Block`].
+    Index of the part of the [`Block`] that made this change: 0 before the
+    transactions, `i + 1` for transaction `i`, and `n + 1` after the `n`
+    transactions.
 
     [`Block`]: ref:ethereum.forks.amsterdam.blocks.Block
     """
@@ -69,7 +71,9 @@ class BalanceChange:
 
     block_access_index: BlockAccessIndex
     """
-    Position within the set of all changes in a [`Block`].
+    Index of the part of the [`Block`] that made this change: 0 before the
+    transactions, `i + 1` for transaction `i`, and `n + 1` after the `n`
+    transactions.
 
     [`Block`]: ref:ethereum.forks.amsterdam.blocks.Block
     """
@@ -96,7 +100,9 @@ class NonceChange:
 
     block_access_index: BlockAccessIndex
     """
-    Position within the set of all changes in a [`Block`].
+    Index of the part of the [`Block`] that made this change: 0 before the
+    transactions, `i + 1` for transaction `i`, and `n + 1` after the `n`
+    transactions.
 
     [`Block`]: ref:ethereum.forks.amsterdam.blocks.Block
     """
@@ -123,7 +129,9 @@ class CodeChange:
 
     block_access_index: BlockAccessIndex
     """
-    Position within the set of all changes in a [`Block`].
+    Index of the part of the [`Block`] that made this change: 0 before the
+    transactions, `i + 1` for transaction `i`, and `n + 1` after the `n`
+    transactions.
 
     [`Block`]: ref:ethereum.forks.amsterdam.blocks.Block
     """

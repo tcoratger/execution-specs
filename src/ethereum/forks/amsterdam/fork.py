@@ -1016,8 +1016,9 @@ def process_transaction(
     deploying code, and incrementing nonces are all examples of actions that
     happen within this function or from a call made within this function.
 
-    Accounts that are marked for deletion are processed and destroyed after
-    execution.
+    After execution, each account marked for deletion has its nonce, code
+    and storage cleared and keeps its balance; it is removed only if that
+    balance is zero ([EIP-8246]).
 
     Parameters
     ----------
@@ -1029,6 +1030,8 @@ def process_transaction(
         Transaction to execute.
     index:
         Index of the transaction in the block.
+
+    [EIP-8246]: https://eips.ethereum.org/EIPS/eip-8246
 
     """
     block_env.block_access_list_builder.block_access_index = BlockAccessIndex(

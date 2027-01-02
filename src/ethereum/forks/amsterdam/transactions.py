@@ -609,7 +609,7 @@ def validate_transaction(tx: Transaction, sender: Address) -> IntrinsicGasCost:
     of the intrinsic execution cost and the [EIP-7623] calldata floor rather
     than against the gas limit.
 
-    This function takes a transaction and gas_limit as parameters and
+    This function takes a transaction and its sender as parameters and
     returns the intrinsic gas costs for the transaction after validation.
     It throws an `InsufficientTransactionGasError` exception if the
     transaction does not provide enough gas to cover the intrinsic cost,

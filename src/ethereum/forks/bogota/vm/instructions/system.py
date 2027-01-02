@@ -134,10 +134,10 @@ def generic_create(
         return
 
     # In the reservoir model the whole reservoir rides along (no 63/64
-    # rule for state gas) and is restored when the child returns. A
-    # frame transaction's state gas pool is frame-scoped on the frame
-    # context, so there is nothing to hand down: the child's meter
-    # carries no reservoir either.
+    # rule for state gas); what the child leaves of it returns to the
+    # parent. A frame transaction's state gas pool is frame-scoped on
+    # the frame context, so there is nothing to hand down: the child's
+    # meter carries no reservoir either.
     if evm.gas_meter.reservoir is None:
         child_reservoir = None
     else:
@@ -417,10 +417,10 @@ def generic_call(evm: Evm, params: GenericCall) -> None:
 
     # CHILD GRANT (STATE DIMENSION)
     # In the reservoir model the whole reservoir rides along (no 63/64
-    # rule for state gas) and is restored when the child returns. A
-    # frame transaction's state gas pool is frame-scoped on the frame
-    # context, so there is nothing to hand down: the child's meter
-    # carries no reservoir either.
+    # rule for state gas); what the child leaves of it returns to the
+    # parent. A frame transaction's state gas pool is frame-scoped on
+    # the frame context, so there is nothing to hand down: the child's
+    # meter carries no reservoir either.
     if evm.gas_meter.reservoir is None:
         child_reservoir = None
     else:
@@ -737,7 +737,7 @@ def callcode(evm: Evm) -> None:
 
 def selfdestruct(evm: Evm) -> None:
     """
-    Halt execution and register account for later deletion.
+    Halt execution and register a newly created account to be cleared.
 
     Parameters
     ----------
@@ -782,9 +782,8 @@ def selfdestruct(evm: Evm) -> None:
         state_gas = StateGasCosts.NEW_ACCOUNT
         account_write_gas = GasCosts.ACCOUNT_WRITE
 
-    # Charge execution gas before state gas so that an execution-gas
-    # OOG does not consume state gas that would inflate the parent's
-    # reservoir on frame failure.
+    # Either order halts under the same condition, and a halt rolls
+    # the state charge back, so the order does not change the outcome.
     charge_gas(evm, gas_cost + account_write_gas)
     charge_state_gas(evm, state_gas)
 
@@ -799,7 +798,8 @@ def selfdestruct(evm: Evm) -> None:
     if beneficiary != originator:
         emit_transfer_log(evm, originator, beneficiary, originator_balance)
 
-    # Register account for deletion iff created in same transaction
+    # Register the account to be cleared after the transaction, iff it
+    # was created in the same transaction (EIP-6780, EIP-8246).
     if originator in tx_state.created_accounts:
         evm.accounts_to_delete.add(originator)
 

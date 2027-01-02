@@ -24,9 +24,11 @@ from ethereum.state import Account, Address
 
 BlockAccessIndex = U32
 """
-Position within the set of all changes in a [`Block`].
+Index of a part of a [`Block`]: 0 before the transactions, `i + 1` for
+transaction `i`, and `n + 1` after the `n` transactions ([EIP-7928]).
 
 [`Block`]: ref:ethereum.forks.bogota.blocks.Block
+[EIP-7928]: https://eips.ethereum.org/EIPS/eip-7928
 """
 
 VersionedHash = Hash32

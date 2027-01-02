@@ -563,8 +563,8 @@ def tx_state_gas_used(
 
     Measured off the top frame's finished gas meter: the reservoir
     drawn down since the transaction's grant plus the [spill],
-    outstanding or committed. May be negative when refunds exceed
-    charges.
+    outstanding or committed. Never negative: each refill undoes a charge
+    of the same transaction that is still counted.
 
     Parameters
     ----------
@@ -691,8 +691,9 @@ def drain_state_gas_reservoir(gas_meter: GasMeter) -> StateGas:
     Empty the frame's state gas reservoir for a child frame.
 
     A child frame receives the parent's entire reservoir; there is no
-    all-but-one-64th rule for state gas. The parent's reservoir is
-    restored when the child returns.
+    all-but-one-64th rule for state gas. On the child's exit, what is left
+    of it returns to the parent: a successful child's charges and refills
+    can make that less or more than it received.
 
     Parameters
     ----------
@@ -1178,8 +1179,8 @@ def settle_transaction_gas(
     - the refund, capped at one fifth of that pre-refund usage;
     - the gas used, taken as the larger of the post-refund usage and the
       calldata floor, so a transaction never pays below the floor; and
-    - the per-dimension block amounts: the state gas used (clamped to
-      zero, since refunds can drive it negative) and the execution gas
+    - the per-dimension block amounts: the state gas used (never
+      negative; the clamp to zero is only a safeguard) and the execution gas
       used, which carries the floor because the floor binds the
       execution dimension. Unlike the sender-facing `gas_used`, it
       ignores refunds: block accounting counts pre-refund gas
@@ -1198,7 +1199,7 @@ def settle_transaction_gas(
     refund_counter :
         The refund the top frame accrued.
     state_gas_used :
-        Net state gas the top frame consumed, possibly negative.
+        Net state gas the top frame consumed.
 
     Returns
     -------
