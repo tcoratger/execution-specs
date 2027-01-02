@@ -1,13 +1,12 @@
 """
 Test state gas consumption ordering under EIP-8037.
 
-When an opcode charges both execution gas and state gas, execution gas MUST
-be charged first. If execution gas OOGs, state gas is not consumed. This
-prevents the parent's reservoir from being inflated on frame failure.
+When an opcode charges both execution gas and state gas, running out of
+gas on either charge halts the frame, whatever the charge order.
 
-Each test gives a child frame exactly 1 gas less than needed, then uses
-a probe contract to detect whether the parent's reservoir was inflated
-by incorrectly consumed state gas.
+Each test gives the transaction exactly 1 gas less than the opcode needs
+and checks that the whole gas limit is burned: no state gas is credited
+back at settlement.
 
 Tests for [EIP-8037: State Creation Gas Cost Increase]
 (https://eips.ethereum.org/EIPS/eip-8037).
